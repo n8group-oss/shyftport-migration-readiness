@@ -1,13 +1,23 @@
 name: Shyftport GitLab Migration Readiness
-description: Assess GitLab inventory CSVs for GitHub migration risks on your runner without API credentials.
+description: Discover GitLab, Azure DevOps and Bitbucket cloud repositories or assess a GitLab CSV for migration to GitHub.
 author: N8 Group
 branding:
   icon: clipboard
   color: blue
 inputs:
   inventory:
-    description: Path to an inventory CSV inside the workspace
-    required: true
+    description: GitLab CSV in the workspace, instead of live discovery
+    required: false
+  provider:
+    description: gitlab, azure-devops or bitbucket
+    required: false
+  scope:
+    description: GitLab group, Azure DevOps organization[/project] or Bitbucket workspace
+    required: false
+  limit:
+    description: Maximum repositories for live discovery
+    required: false
+    default: '500'
 outputs:
   report:
     description: Absolute path to the aggregate Markdown report
@@ -19,4 +29,16 @@ runs:
       shell: bash
       env:
         INVENTORY: ${{ inputs.inventory }}
-      run: python3 -I "$GITHUB_ACTION_PATH/assess.py" "$INVENTORY"
+        PROVIDER: ${{ inputs.provider }}
+        SCOPE: ${{ inputs.scope }}
+        LIMIT: ${{ inputs.limit }}
+      run: |
+        set -eu
+        if [[ -n "$INVENTORY" && -z "$PROVIDER" && -z "$SCOPE" ]]; then
+          python3 -I "$GITHUB_ACTION_PATH/assess.py" -- "$INVENTORY"
+        elif [[ -z "$INVENTORY" && -n "$SCOPE" && "$PROVIDER" =~ ^(gitlab|azure-devops|bitbucket)$ ]]; then
+          python3 -I "$GITHUB_ACTION_PATH/assess.py" --limit="$LIMIT" -- "$PROVIDER" "$SCOPE"
+        else
+          echo "Provide inventory alone or provider and scope." >&2
+          exit 1
+        fi

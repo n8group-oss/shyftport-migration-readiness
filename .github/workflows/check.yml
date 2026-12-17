@@ -10,6 +10,12 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest
+      - name: Install and test the standalone CLI
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cli"
+          "$RUNNER_TEMP/cli/bin/python" -m pip install .
+          "$RUNNER_TEMP/cli/bin/shyftport-readiness" sample.csv --output "$RUNNER_TEMP/result.md"
+          grep -F '| Projects | 3 |' "$RUNNER_TEMP/result.md"
       - uses: ./
         id: sample
         with:
@@ -20,3 +26,4 @@ jobs:
         run: |
           grep -F '| Projects | 3 |' "$REPORT"
           if grep -F 'demo/' "$REPORT"; then exit 1; fi
+
